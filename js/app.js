@@ -1,17 +1,5 @@
+import { EquipmentService } from "./equipment-service.js";
 // ---------- Service: ดึงข้อมูลอุปกรณ์ ----------
-class EquipmentService {
-    url;
-    constructor(url) {
-        this.url = url;
-    }
-    async getAll() {
-        const response = await fetch(this.url);
-        if (!response.ok) {
-            throw new Error(`โหลดข้อมูลไม่สำเร็จ (HTTP ${response.status})`);
-        }
-        return response.json();
-    }
-}
 // ---------- ข้อมูลและ element ----------
 const service = new EquipmentService("data/equipment.json");
 let equipments = [];
@@ -28,14 +16,13 @@ function showMessage(text, isError = false) {
 }
 async function loadEquipments() {
     showMessage("กำลังโหลด...");
-    try {
-        equipments = await service.getAll();
-        return true;
-    }
-    catch (error) {
-        showMessage(error instanceof Error ? error.message : "เกิดข้อผิดพลาด", true);
+    const result = await service.getAll();
+    if (result.error !== null || result.data === null) {
+        showMessage(result.error ?? "ไม่พบข้อมูล", true);
         return false;
     }
+    equipments = result.data;
+    return true;
 }
 // ---------- สร้างการ์ด ----------
 function createCard(item) {
@@ -127,4 +114,3 @@ async function start() {
     applyFilters();
 }
 start();
-export {};
