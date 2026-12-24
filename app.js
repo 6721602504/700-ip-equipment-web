@@ -1,20 +1,26 @@
 
-// ---------- P1: ข้อมูลอุปกรณ์ ----------
+// ---------- W03-P1: โหลดข้อมูลจากไฟล์ JSON ----------
+let equipments = [];
 
-const equipments = [
-    { id: 1, name: "กล้อง Canon EOS R50", category: "กล้อง", status: "available" },
-    { id: 2, name: "ขาตั้งกล้อง", category: "กล้อง", status: "borrowed" },
-    { id: 3, name: "โปรเจกเตอร์ Epson", category: "นำเสนอ", status: "available" },
-    { id: 4, name: "ไมโครโฟนไร้สาย", category: "เสียง", status: "available" },
-    { id: 5, name: "Arduino Uno Kit", category: "อิเล็กทรอนิกส์", status: "borrowed" },
-    { id: 6, name: "โน้ตบุ๊ก", category: "คอมพิวเตอร์", status: "available" }
-];
-
-console.table(equipments);
-
-// ---------- P2: สร้างการ์ดจากข้อมูล ----------
 const grid = document.querySelector("#card-grid");
+const searchInput = document.querySelector("#search");
+const categorySelect = document.querySelector("#category");
+const summary = document.querySelector("#summary");
 
+function showMessage(text) {
+    const message = document.createElement("p");
+    message.className = "message";
+    message.textContent = text;
+    grid.replaceChildren(message);
+}
+
+async function loadEquipments() {
+    showMessage("กำลังโหลด...");
+    const response = await fetch("data/equipment.json");
+    equipments = await response.json();
+}
+
+// ---------- สร้างการ์ด ----------
 function createCard(item) {
     const card = document.createElement("article");
     card.className = "card";
@@ -36,7 +42,7 @@ function createCard(item) {
     button.addEventListener("click", () => toggleStatus(item.id));
 
     card.append(title, category, status, button);
-        return card;
+    return card;
 }
 
 function render(list) {
@@ -44,9 +50,7 @@ function render(list) {
     grid.replaceChildren(...cards);
 }
 
-// ---------- P3: ค้นหา ----------
-const searchInput = document.querySelector("#search");
-
+// ---------- ค้นหา ----------
 function applyFilters() {
     const keyword = searchInput.value.trim().toLowerCase();
     const selected = categorySelect.value;
@@ -63,19 +67,18 @@ function applyFilters() {
 
 searchInput.addEventListener("input", applyFilters);
 
-// ---------- P4: กรองตามหมวด และนับจำนวน ----------
-const categorySelect = document.querySelector("#category");
-const summary = document.querySelector("#summary");
+// ---------- กรองตามหมวด และนับจำนวน ----------
+function fillCategories() {
+    const categories = [...new Set(equipments.map((item) =>
+        item.category))];
 
-const categories = [...new Set(equipments.map((item) =>
-    item.category))];
-
-categories.forEach((name) => {
-    const option = document.createElement("option");
-    option.value = name;
-    option.textContent = name;
-    categorySelect.append(option);
-});
+    categories.forEach((name) => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        categorySelect.append(option);
+    });
+}
 
 function updateSummary(list) {
     const available = list.reduce((count, item) =>
@@ -86,11 +89,13 @@ function updateSummary(list) {
 
 categorySelect.addEventListener("change", applyFilters);
 
-// ---------- P5: ยืม/คืน และ localStorage ----------
+// ---------- ยืม/คืน และ localStorage ----------
 const STORAGE_KEY = "equipment-status";
 
 function toggleStatus(id) {
     const item = equipments.find((e) => e.id === id);
+    if (!item) return;
+
     item.status = item.status === "available" ? "borrowed" : "available";
 
     saveStatus();
@@ -120,5 +125,11 @@ function loadStatus() {
 }
 
 // ---------- เริ่มทำงาน (ส่วนนี้อยู่ท้ายไฟล์เสมอ) ----------
-loadStatus();
-applyFilters();
+async function start() {
+    await loadEquipments();
+    loadStatus();
+    fillCategories();
+    applyFilters();
+}
+
+start();
